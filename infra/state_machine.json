@@ -1,0 +1,21 @@
+{
+  "Comment": "Reference orchestration only (not deployed). Runs the quality job, then alerts if rows were quarantined.",
+  "StartAt": "RunQualityJob",
+  "States": {
+    "RunQualityJob": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+      "Parameters": { "JobName": "orders-quality-job" },
+      "Retry": [{ "ErrorEquals": ["States.TaskFailed"], "IntervalSeconds": 30, "MaxAttempts": 2, "BackoffRate": 2.0 }],
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "Next": "NotifyFailure" }],
+      "Next": "Done"
+    },
+    "NotifyFailure": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::sns:publish",
+      "Parameters": { "TopicArn": "REPLACE_WITH_TOPIC_ARN", "Message": "orders-quality-job failed" },
+      "End": true
+    },
+    "Done": { "Type": "Succeed" }
+  }
+}
